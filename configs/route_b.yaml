@@ -1,0 +1,80 @@
+# =============================================================================
+# 路线 B：把学生压到 d_S=8，检验“压缩比拉开后，教师是否真的更强、蒸馏是否补回”
+#
+# 只跑 hidden 组：d_S ∈ {8, 16, 32}，每个尺寸同时训练
+#   - 无蒸馏学生（param=d_S）
+#   - 双通道蒸馏 LiteAD（param=d_S_distill）
+# 实体固定为 3 台预实验机器，seed 2024；结果写到独立目录，不污染主表。
+#
+# 运行：
+#   python run_route_b.py
+# =============================================================================
+
+data:
+  dataset: smd
+  entities:
+    - machine-1-1
+    - machine-1-6
+    - machine-3-2
+  window: 60
+  train_stride: 5
+  eval_stride: 1
+  step_seconds: 60.0
+  # 与主实验 configs/smd.yaml 完全一致：保留官方 38 维，不剔除常量列
+  drop_zero_var: false
+  max_missing_ratio: 0.10
+
+train:
+  epochs: 60
+  patience: 10
+  batch_size: 64
+  lr: 0.001
+  device: cpu
+
+model:
+  teacher_layers: 2
+  teacher_hidden: 128
+  student_layers: 1
+  student_hidden: 32
+  dropout: 0.1
+
+distill:
+  alpha: 0.3
+  beta: 0.5
+
+# 与主 3 台（guard3_tiered.log）完全一致，避免阈值尺度混淆
+pot:
+  enabled: true
+  init_quantile: 0.95
+  q: 0.001
+  min_exceedances: 50
+  fallback_quantile: 0.99
+  drift_guard: true
+  guard_severe_pred: 0.50
+  guard_moderate_pred: 0.10
+  guard_under_pred: 0.04
+  guard_severe_quantile: 0.85
+  guard_moderate_quantile: 0.90
+  guard_under_quantile: 0.96
+
+sensitivity:
+  entities: [machine-1-1, machine-1-6, machine-3-2]
+  groups: [hidden]
+  hidden_values: [8, 16, 32]
+  k_values: []
+  alpha_values: []
+  beta_values: []
+  T_m_values: []
+  T_c_values: []
+  recalibration_values: []
+  run_alpha_beta_grid: false
+
+run:
+  tag: route_b
+  seeds: [2024]
+
+paths:
+  smd_root: "D:/OmniAnomaly/ServerMachineDataset"
+  outputs: "outputs_route_b"
+  results: "results_route_b"
+  figures: "figures_route_b"

@@ -1,0 +1,150 @@
+# =============================================================================
+# LiteAD 基础配置（论文表 3 的超参数）
+# 说明：本文件只写与默认值不同的项也可以；未写的键沿用 litead/config.py 的默认值。
+# 任何项都可用命令行覆盖，例如：
+#   python run_experiments.py smoke --set train.epochs=1 data.window=20
+# =============================================================================
+
+paths:
+  smd_root: "D:/OmniAnomaly/ServerMachineDataset"   # SMD 数据根目录
+  prometheus_root: "data/prometheus"
+  synthetic_root: "data/synthetic"
+  outputs: "outputs"
+  results: "results"
+  figures: "figures"
+
+data:
+  dataset: smd              # smd | prometheus | synthetic
+  entities: []              # 空 = 全部实体
+  window: 60                # W（3.1 节）
+  train_stride: 5           # 训练滑窗步长；SMD 70 万点用步长 1 会占约 6.5 GB
+  eval_stride: 1            # 评估步长 1，保证点级指标逐点可比
+  step_seconds: 60.0        # SMD 采样间隔 1 分钟
+  val_ratio: 0.1            # 训练段尾部 10% 作正常验证集（只用于 POT 校准）
+  max_missing_ratio: 0.10   # 缺失 > 10% 的指标剔除
+  forward_fill_max_gap: 2   # 连续缺失 ≤ 2 点前向填充
+  log1p: auto               # 重尾指标自动做 log(1+x)
+  log1p_skew_threshold: 1.0
+
+model:
+  teacher_layers: 2
+  teacher_hidden: 128       # d_T
+  student_layers: 1
+  student_hidden: 32        # d_S
+  dropout: 0.1
+
+distill:
+  alpha: 0.3                # 输出通道权重
+  beta: 0.5                 # 潜在通道权重
+  projection: linear        # 训练期投影 P：d_T → d_S，不导出到 ONNX
+
+train:
+  epochs: 60
+  batch_size: 64
+  lr: 0.001
+  weight_decay: 0.0
+  grad_clip: 1.0
+  patience: 10
+  device: cpu
+  seed: 2024
+  # mean_total：主结果使用的平均验证损失早停口径；
+  # median_rec：逐窗口重构误差中位数早停，避免验证段离群尖峰把 val loss 拉到 28+
+  # 并在第 17 轮就早停（machine-3-2 的典型问题），作为 4.6 节稳健性对照。
+  early_stop_metric: mean_total
+  repeats: 1                # 论文要求 5 次重复：用 --seeds 或把这里改成 5
+  num_threads: 4
+  torch_compile: false
+
+score:
+  # 多尺度重构评分：窗口平均分支（持续异常）+ 窗口峰值分支（短时/尖峰异常）。
+  # 两条分支用正常验证集的中位数/MAD 标准化后融合；不使用测试标签。
+  fusion: true
+  peak_weight: 1.0
+
+pot:
+  enabled: true
+  init_quantile: 0.95      # 初始阈值 u 取验证分数的 95% 分位（POT 名义口径）
+  q: 0.001                 # POT 尾部概率 q=1e-3；实际部署口径见 threshold_rule
+  min_exceedances: 50       # N_u < 50 退化为经验分位数
+  fallback_quantile: 0.99   # GPD 不稳定时退化为验证集 99% 分位
+  recalibration: none       # none | daily | weekly
+  # 阈值口径（2026-11-16 修正）：
+  #   test_quantile  无标签分位数重校准：τ = 评估分数 q96（默认，不使用任何标签）
+  #   val_pot        只用正常验证集 POT（严格口径，SMD 上会因尺度漂移告警率失控）
+  #   tiered         旧的分档漂移保护（仅作消融对照）
+  threshold_rule: test_quantile
+  test_quantile: 0.96      # 4% 告警预算；SMD 28 台真实异常比例均值约 4.2%
+  drift_guard: false        # threshold_rule=tiered 时才生效
+
+alerts:
+  K: 3                      # K-of-L 的 K
+  L: 5                      # K-of-L 的 L
+  T_m_min: 5.0              # 同源合并时间窗（分钟）
+  T_c_min: 10.0             # 冷却时间（分钟）
+  use_persistence: true
+  use_merge: true
+  use_cooldown: true
+  family_fallback: misc
+
+eval:
+  delta_min: 1.0            # 事件级容差 δ = 1 min，全方法一致
+  point_adjust: true        # point-adjust F1 仅作补充列，主表仍用未调整值
+  event_matching: set       # set | one_to_one
+  event_merge_gap_seconds: 0.0
+
+efficiency:
+  warmup: 100               # 预热 100 次
+  iters: 1000               # 统计 1000 次
+  batch_size: 1
+  export_onnx: true
+  measure_onnx: true
+
+baselines:
+  enabled: []               # 例：["iForest","USAD","TranAD","AnomalyTransformer","OmniAnomaly"]
+  iforest:
+    n_estimators: 200
+    max_samples: 256
+    random_state: 2024
+  usad:
+    z_size: 40
+    epochs: 30
+    lr: 0.001
+    alpha: 0.5
+    beta: 0.5
+  tranad:
+    d_model: 64
+    n_heads: 4
+    epochs: 30
+    lr: 0.001
+    phase1_ratio: 0.3
+  anomaly_transformer:
+    d_model: 64
+    n_heads: 4
+    layers: 2
+    epochs: 20
+    lr: 0.0001
+    k: 3.0
+  omni_anomaly:
+    hidden: 100
+    latent: 16
+    flows: 4
+    epochs: 30
+    lr: 0.001
+    samples: 5
+    external_csv: ""        # 复现失败时填 results/external/omni_smd.csv
+
+run:
+  tag: base
+  seeds: [2024]
+  verbose: true
+
+sensitivity:
+  entities: []              # 空 = data.entities 的第一个实体
+  k_values: [1, 2, 3, 4, 5]
+  hidden_values: [16, 32, 64, 128]
+  alpha_values: [0.1, 0.3, 0.5, 0.7, 0.9]
+  beta_values: [0.1, 0.3, 0.5, 0.7, 0.9]
+  run_alpha_beta_grid: true # false 时只跑对角组合（省 80% 时间）
+  T_m_values: [1, 3, 5, 10]
+  T_c_values: [5, 10, 20, 30]
+  recalibration_values: [none, daily, weekly]

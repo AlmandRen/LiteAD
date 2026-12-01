@@ -1,0 +1,49 @@
+# =============================================================================
+# Prometheus（微服务指标）实验配置
+#
+# 数据布局（二选一）：
+#   data/prometheus/<service>.npz       键：train, test, test_label[, val, dim_names, svc, inst, timestamps_test, faults]
+#   data/prometheus/<service>/train.csv + test.csv + test_label.csv (+ val.csv)
+#
+# 没有真实集群时，用 tools/make_synthetic_prometheus.py 生成合成数据，
+# 并在论文中明确标注为「合成/替代数据」，不可声称为真实采集。
+# =============================================================================
+
+data:
+  dataset: prometheus
+  entities: []              # 空 = prometheus_root 下全部实体
+  window: 60
+  train_stride: 1           # Prometheus 数据量较小，可用步长 1
+  eval_stride: 1
+  step_seconds: 15.0        # 15 s 采集
+  val_ratio: 0.1
+  log1p: auto
+  max_missing_ratio: 0.10
+
+alerts:
+  K: 3
+  L: 5
+  T_m_min: 5.0              # 合并窗口 5 min = 20 个采样点
+  T_c_min: 10.0             # 冷却 10 min = 40 个采样点
+  family_map:
+    cpu:      [0, 1]
+    memory:   [2, 3]
+    network:  [4, 5, 6]
+    disk:     [7, 8]
+    latency:  [9, 10]
+    error:    [11, 12]
+    qps:      [13, 14]
+    replicas: [15]
+  family_fallback: misc
+
+eval:
+  delta_min: 1.0
+  event_matching: set
+
+run:
+  tag: prometheus
+  seeds: [2024, 2025, 2026, 2027, 2028]
+
+# 表 4 的对比方法（iForest / USAD / TranAD / Anomaly Transformer / OmniAnomaly）
+baselines:
+  enabled: ["iForest", "USAD", "TranAD", "AnomalyTransformer", "OmniAnomaly"]

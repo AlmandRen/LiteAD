@@ -1,0 +1,15 @@
+﻿dataset,method,entity,seed,params,params_actual,model_size_mb,macs_per_window,macs_per_window_m,latency_p50_ms,latency_p95_ms,latency_mean_ms,throughput_per_s,onnx_latency_p50_ms,onnx_latency_p95_ms,onnxruntime_version,memory_mb,threads,device,torch,platform
+smd,LSTM-AE（教师）,machine-1-1,2024,485158,487206,1.85073,2.89843e+07,28.9843,1.518,1.98935,1.57859,632.628,,,,nan,4,cpu,2.9.1+cpu,Windows-AMD64
+smd,LSTM-AE（学生，无蒸馏）,machine-1-1,2024,18662,18918,0.0711899,1.10208e+06,1.10208,0.48935,0.677195,0.51331,1942.48,,,,nan,4,cpu,2.9.1+cpu,Windows-AMD64
+smd,LiteAD（双通道蒸馏）,machine-1-1,2024,18662,18918,0.0711899,1.10208e+06,1.10208,0.48915,0.64261,0.503585,1979.93,,,,nan,4,cpu,2.9.1+cpu,Windows-AMD64
+smd,iForest,machine-1-1,,22756,22756,0.0868073,507678,0.507678,12.8656,13.4635,12.8541,77.7898,,,,nan,4,cpu,,Windows-AMD64
+smd,USAD,machine-1-1,,9150820,9150820,34.9076,1.83016e+07,18.3016,3.04995,4.16485,3.22757,309.537,,,,nan,4,cpu,,Windows-AMD64
+smd,TranAD,machine-1-1,,138918,138918,0.52993,0,0,2.1747,3.32227,2.3248,429.642,,,,nan,4,cpu,,Windows-AMD64
+smd,Anomaly Transformer,machine-1-1,,71912,71912,0.274323,0,0,1.6792,2.07333,1.7299,577.599,,,,nan,4,cpu,,Windows-AMD64
+smd,OmniAnomaly,machine-1-1,,209640,209640,0.799713,2.51568e+07,25.1568,26.2868,28.2971,26.4461,37.8085,,,,nan,4,cpu,,Windows-AMD64
+smd,LSTM-AE（教师）,machine-2-1,2024,485158,487206,1.85073,2.89843e+07,28.9843,1.47335,1.91497,1.52775,653.807,,,,nan,4,cpu,2.9.1+cpu,Windows-AMD64
+smd,LSTM-AE（学生，无蒸馏）,machine-2-1,2024,18662,18918,0.0711899,1.10208e+06,1.10208,0.49175,0.635805,0.508041,1962.59,,,,nan,4,cpu,2.9.1+cpu,Windows-AMD64
+smd,LiteAD（双通道蒸馏）,machine-2-1,2024,18662,18918,0.0711899,1.10208e+06,1.10208,0.49205,0.600715,0.506343,1969.04,,,,nan,4,cpu,2.9.1+cpu,Windows-AMD64
+smd,LSTM-AE（教师）,machine-3-1,2024,485158,487206,1.85073,2.89843e+07,28.9843,1.47105,1.93349,1.5338,651.182,,,,nan,4,cpu,2.9.1+cpu,Windows-AMD64
+smd,LSTM-AE（学生，无蒸馏）,machine-3-1,2024,18662,18918,0.0711899,1.10208e+06,1.10208,0.48615,0.648655,0.505773,1971.27,,,,nan,4,cpu,2.9.1+cpu,Windows-AMD64
+smd,LiteAD（双通道蒸馏）,machine-3-1,2024,18662,18918,0.0711899,1.10208e+06,1.10208,0.50035,0.7241,0.527217,1891.22,,,,nan,4,cpu,2.9.1+cpu,Windows-AMD64

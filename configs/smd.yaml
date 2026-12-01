@@ -1,0 +1,56 @@
+# =============================================================================
+# SMD（Server Machine Dataset）实验配置 —— 论文表 4、6、7 的主实验
+#
+# 数据：28 台机器，每台 38 维指标，采样间隔 1 分钟；
+#       官方划分 train（全正常）/ test（含异常）+ test_label + interpretation_label。
+# 用法：python run_experiments.py stage2 --config configs/smd.yaml --seeds 2024,2025,2026
+# =============================================================================
+
+data:
+  dataset: smd
+  entities: []              # 空 = 全部 28 台；调试时可写 machine-1-1
+  window: 60                # 60 分钟历史窗
+  train_stride: 5
+  eval_stride: 1
+  step_seconds: 60.0        # 1 分钟采样
+  val_ratio: 0.1
+  log1p: auto
+  # 保持官方 38 维口径：常量列不剔除（否则维度/参数量与论文表 1 不一致，
+  # family_map 的原始列号也会错位）。标准化时零方差列按 std=1 兜底。
+  drop_zero_var: false
+
+alerts:
+  K: 3
+  L: 5
+  T_m_min: 5.0
+  T_c_min: 10.0
+  # 38 维指标族划分（近似语义分组：同一族内的告警在 T_m 内可合并）。
+  # SMD 未公开逐列指标名，这里按「连续区间 + 语义大类」划分；
+  # 若拿到官方列名，只需改这张表，合并逻辑不变。
+  family_map:
+    cpu:      [0, 1, 2, 3, 4, 5, 6, 7]
+    memory:   [8, 9, 10, 11, 12, 13, 14]
+    disk:     [15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
+    network:  [25, 26, 27, 28, 29]
+    load:     [30, 31, 32]
+    misc:     [33, 34, 35, 36, 37]
+  family_fallback: misc
+
+eval:
+  delta_min: 1.0
+  point_adjust: true
+  event_matching: set
+
+efficiency:
+  warmup: 100
+  iters: 1000
+  batch_size: 1
+  export_onnx: true
+
+run:
+  tag: smd
+  seeds: [2024, 2025, 2026]   # 论文 4.2 节：3 个种子（路线 1 最低要求）
+
+# 表 4 的对比方法（iForest / USAD / TranAD / Anomaly Transformer / OmniAnomaly）
+baselines:
+  enabled: ["iForest", "USAD", "TranAD", "AnomalyTransformer", "OmniAnomaly"]
