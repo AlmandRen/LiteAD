@@ -28,8 +28,16 @@
 ├─ tests/                        单元测试（预处理/POT/告警/指标/模型/配置/CLI）
 ├─ results/                      论文表 1–7 对应的结果数据（CSV，见第 4 节映射）
 │  └─ capacity_saturation/       SMD/ASD/PSM 三数据集容量扫描明细与汇总
-└─ figures/                      论文图 1–6 的矢量 PDF 与 300 dpi PNG
+└─ figures/                      论文图 1–6，按图号分文件夹，含可编辑源文件（见下）
+   ├─ 图1_总体框架/              PDF + PNG（drawio 导出）
+   ├─ 图2_蒸馏探针/              PNG（仅导出图）
+   ├─ 图3_SMD容量判别力/         PNG + PDF + EMF（矢量）+ OPJU（Origin 工程）
+   ├─ 图4_ASD容量扫描/           AUC/F1 各 PNG+PDF+EMF + OPJU 工程
+   ├─ 图5_精度开销权衡/          PNG + PDF + EMF + OPJU
+   └─ 图6_三级告警降噪/          PNG + PDF + EMF + OPJU
 ```
+
+矢量坐标图（图 3–6）同时提供 **PNG（300 dpi，便于预览）、PDF、EMF（可编辑矢量，投稿用）与 OPJU（Origin 工程源文件，可改数据重绘）**。图 1 为 drawio 导出的框架图，图 2 仅有 PNG 导出图，均无 Origin 工程源文件。
 
 ---
 
@@ -101,12 +109,12 @@ python run_experiments.py smoke
 | 表 5 | 三级告警降噪效果 | `results/alert_quality.csv`、`alert_quality_entity.csv` |
 | 表 6 | 同口径告警质量对比 | `results/threshold_fused_28.csv`、`threshold_protocol_28.csv` |
 | 表 7 | LiteAD 机制消融（28 台） | `results/ablation_28.csv`、`ablation_28_entity.csv` |
-| 图 1 | LiteAD 总体框架 | `figures/fig1_framework.pdf` / `.png` |
-| 图 2 | 双通道蒸馏探针结构 | `figures/fig2_distillation_probe.png` |
-| 图 3 | SMD 容量-判别力曲线 | `figures/fig3_capacity_smd.pdf` / `.png`；数据 `results/capacity_saturation/smd/` |
-| 图 4 | ASD 容量扫描 | `figures/fig4_capacity_asd.pdf` / `.png`；数据 `results/capacity_saturation/asd/` |
-| 图 5 | 检测精度与推理开销权衡 | `figures/fig5_tradeoff.png` |
-| 图 6 | 三级告警降噪效果 | `figures/fig6_denoising.png` |
+| 图 1 | LiteAD 总体框架 | `figures/图1_总体框架/`（PDF 矢量 + PNG） |
+| 图 2 | 双通道蒸馏探针结构 | `figures/图2_蒸馏探针/fig2_kd.png` |
+| 图 3 | SMD 容量-判别力曲线 | `figures/图3_SMD容量判别力/`（PNG/PDF/EMF/OPJU）；数据 `results/capacity_saturation/smd/` |
+| 图 4 | ASD 容量扫描 | `figures/图4_ASD容量扫描/`（AUC 与 F1 各 PNG/PDF/EMF + OPJU 工程）；数据 `results/capacity_saturation/asd/` |
+| 图 5 | 检测精度与推理开销权衡 | `figures/图5_精度开销权衡/`（PNG/PDF/EMF/OPJU） |
+| 图 6 | 三级告警降噪效果 | `figures/图6_三级告警降噪/`（PNG/PDF/EMF/OPJU） |
 
 三数据集容量扫描的三句话结论与平台跨度汇总见 `results/capacity_saturation/report.md`。
 
