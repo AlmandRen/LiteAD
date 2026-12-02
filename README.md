@@ -103,9 +103,9 @@ python run_experiments.py smoke
 | 表 2 | 28 台 × 7 方法检测结果（seed 2024） | `results/detection_28_methods_seed2024.csv`、`detection_28_entities_seed2024.csv` |
 | 表 3 | ASD 容量扫描 | `results/capacity_saturation/asd/asd_summary.csv`、`asd_detail.csv` |
 | 表 4 | 部署开销（参数/MACs/延迟） | `results/efficiency_smd.csv`（SMD 口径：教师 485,158 / 学生 18,662 参数，MACs 压缩 26.3 倍）；理论计数见 `litead/eval/efficiency.py` 与 `tests/test_models.py` |
-| 表 5 | 三级告警降噪效果 | `results/alert_quality.csv`、`alert_quality_entity.csv` |
-| 表 6 | 同口径告警质量对比 | `results/threshold_fused_28.csv`、`threshold_protocol_28.csv` |
-| 表 7 | LiteAD 机制消融（28 台） | `results/ablation_28.csv`、`ablation_28_entity.csv` |
+| 表 5 | 三级告警降噪效果 | `results/alert_quality.csv`、`alert_quality_entity.csv`（SMD 28 台、seed 2024、无标签 q0.96 阈值口径） |
+| 表 6 | 同口径告警质量对比 | `results/alert_quality.csv`、`alert_quality_entity.csv` 中 `+冷却抑制（LiteAD）` 行的 LiteAD（学生无蒸馏） vs 双通道蒸馏；阈值扫描口径见 `results/threshold_fused_28.csv`、`threshold_protocol_28.csv` |
+| 表 7 | LiteAD 机制消融（28 台） | `results/ablation_mechanism.csv`、`ablation_mechanism_entity.csv`（完整 / −多尺度 / −q0.96 重校准 / −三级降噪）；师生与蒸馏变体见 `results/ablation_28.csv`、`ablation_28_entity.csv` |
 | 图 1 | LiteAD 总体框架 | `figures/图1_总体框架/`（PDF 矢量 + PNG） |
 | 图 2 | 双通道蒸馏探针结构 | `figures/图2_蒸馏探针/fig2_kd.png` |
 | 图 3 | SMD 容量-判别力曲线 | `figures/图3_SMD容量判别力/`（PNG/PDF/EMF/OPJU）；数据 `results/capacity_saturation/smd/` |
