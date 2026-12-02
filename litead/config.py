@@ -23,8 +23,6 @@ DEFAULTS: Dict[str, Any] = {
         # root 为空时自动取 litead 包的父目录（即 代码/ 目录）
         "root": "",
         "smd_root": "D:/OmniAnomaly/ServerMachineDataset",
-        "nasa_root": "data/nasa",
-        "nasa_label_file": "data/nasa/labeled_anomalies.csv",
         "prometheus_root": "data/prometheus",
         "synthetic_root": "data/synthetic",
         "outputs": "outputs",
@@ -32,7 +30,7 @@ DEFAULTS: Dict[str, Any] = {
         "figures": "figures",
     },
     "data": {
-        "dataset": "smd",          # smd | nasa(SMAP/MSL) | prometheus | synthetic
+        "dataset": "smd",          # smd | prometheus | synthetic
         "entities": [],            # 空表示全部实体
         "window": 60,              # W
         "train_stride": 5,         # 训练滑窗步长（SMD 708k 点下步长 1 会占满内存）
@@ -170,8 +168,6 @@ DEFAULTS: Dict[str, Any] = {
 class PathsConfig:
     root: str = ""
     smd_root: str = "D:/OmniAnomaly/ServerMachineDataset"
-    nasa_root: str = "data/nasa"
-    nasa_label_file: str = "data/nasa/labeled_anomalies.csv"
     prometheus_root: str = "data/prometheus"
     synthetic_root: str = "data/synthetic"
     outputs: str = "outputs"

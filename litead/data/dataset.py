@@ -1,4 +1,4 @@
-"""数据集读取：SMD、SMAP/MSL（可选）、Prometheus、PSM 与 ASD 的实体级加载。"""
+"""数据集读取：SMD、Prometheus 与合成数据的实体级加载。"""
 
 from __future__ import annotations
 
@@ -285,70 +285,6 @@ def load_prometheus_entity(
 
 
 # --------------------------------------------------------------------------- #
-# SMAP / MSL（可选补充实验）
-# --------------------------------------------------------------------------- #
-def load_nasa_entity(
-    root: str | Path,
-    name: str,
-    label_file: str | Path,
-    val_ratio: float = 0.1,
-) -> EntityData:
-    """读取 telemanom 风格的 SMAP/MSL：``train/<name>.npy``、``test/<name>.npy``。
-
-    telemanom 的 npy 是二维矩阵：第一列为遥测值，其后若干列为命令 one-hot。
-    按异常检测领域惯例（OmniAnomaly/AnomalyTransformer 等）只取第一列作为
-    单变量遥测序列，不能 ``reshape(-1, 1)``（会把多列拉直成一个超长单列）。
-
-    标签来自 ``labeled_anomalies.csv``（anomaly_sequences 为 ``[start, end]``
-    闭区间列表，0-based）。验证集切分口径与 :func:`load_smd_entity` 一致：
-    从纯正常训练段尾部切出 ``val_ratio``，不参与标准化参数拟合。
-    """
-    root = Path(root)
-    train_raw = np.load(root / "train" / f"{name}.npy").astype(float)
-    test_raw = np.load(root / "test" / f"{name}.npy").astype(float)
-    # 第一列 = 遥测值；兼容已被处理成 1 维的 npy
-    train = train_raw[:, 0:1] if train_raw.ndim == 2 else train_raw.reshape(-1, 1)
-    test = test_raw[:, 0:1] if test_raw.ndim == 2 else test_raw.reshape(-1, 1)
-
-    label = np.zeros(test.shape[0], dtype=int)
-    with open(label_file, "r", newline="", encoding="utf-8-sig") as fh:
-        for row in csv.DictReader(fh):
-            if row.get("chan_id") != name:
-                continue
-            seq = row.get("anomaly_sequences", "")
-            for start, end in re.findall(r"\[(\d+),\s*(\d+)\]", seq):
-                s = int(start)
-                e = int(end) + 1  # 闭区间 -> Python 左闭右开
-                label[s : min(e, test.shape[0])] = 1
-
-    val = None
-    if val_ratio and val_ratio > 0:
-        n_val = max(1, int(round(train.shape[0] * float(val_ratio))))
-        n_val = min(n_val, max(1, train.shape[0] // 5))
-        if train.shape[0] - n_val > 64:
-            val = train[-n_val:]
-            train = train[:-n_val]
-
-    return EntityData(
-        name=name,
-        train=train,
-        test=test,
-        test_label=label,
-        val=val,
-        dim_names=["telemetry"],
-        svc=name,
-        inst=name,
-        dataset="nasa",
-        meta={
-            "source": str(root),
-            "split": "official",
-            "val_ratio": val_ratio,
-            "n_command_cols": int(train_raw.shape[1] - 1) if train_raw.ndim == 2 else 0,
-        },
-    )
-
-
-# --------------------------------------------------------------------------- #
 # 统一入口
 # --------------------------------------------------------------------------- #
 def available_entities(cfg: Any) -> List[str]:
@@ -356,17 +292,6 @@ def available_entities(cfg: Any) -> List[str]:
     dataset = str(cfg.data.dataset).lower()
     if dataset == "smd":
         return list_smd_entities(cfg.paths.smd_root)
-    if dataset == "nasa":
-        root = Path(cfg.paths.nasa_root)
-        if not root.is_absolute():
-            root = cfg.paths.resolve(str(root))
-        if not (root / "train").is_dir():
-            return []
-        # 与 labeled_anomalies.csv 的 chan_id 对齐，按文件 stem 枚举
-        return sorted(
-            p.stem for p in (root / "train").glob("*.npy")
-            if (root / "test" / p.name).exists()
-        )
     root = Path(
         cfg.paths.prometheus_root if dataset == "prometheus" else cfg.paths.synthetic_root
     )
@@ -384,16 +309,6 @@ def load_entity(cfg: Any, name: str) -> EntityData:
     dataset = str(cfg.data.dataset).lower()
     if dataset == "smd":
         return load_smd_entity(cfg.paths.smd_root, name, val_ratio=cfg.data.val_ratio)
-    if dataset == "nasa":
-        root = Path(cfg.paths.nasa_root)
-        if not root.is_absolute():
-            root = cfg.paths.resolve(str(root))
-        label_file = Path(cfg.paths.nasa_label_file)
-        if not label_file.is_absolute():
-            label_file = cfg.paths.resolve(str(label_file))
-        return load_nasa_entity(
-            root, name, label_file, val_ratio=cfg.data.val_ratio
-        )
     if dataset == "prometheus":
         root = Path(cfg.paths.prometheus_root)
         if not root.is_absolute():
@@ -408,7 +323,7 @@ def load_entity(cfg: Any, name: str) -> EntityData:
         return load_prometheus_entity(
             root, name, step_seconds=cfg.data.step_seconds, dataset="synthetic"
         )
-    raise ValueError(f"未知 dataset={dataset!r}，可选 smd / nasa / prometheus / synthetic")
+    raise ValueError(f"未知 dataset={dataset!r}，可选 smd / prometheus / synthetic")
 
 
 def load_entities(cfg: Any, names: Optional[Sequence[str]] = None) -> List[EntityData]:
@@ -419,7 +334,7 @@ def load_entities(cfg: Any, names: Optional[Sequence[str]] = None) -> List[Entit
     if not names:
         raise FileNotFoundError(
             f"数据集 {cfg.data.dataset} 下没有找到实体，请检查 data 路径配置"
-            f"（smd_root={cfg.paths.smd_root}，nasa_root={cfg.paths.nasa_root}，"
+            f"（smd_root={cfg.paths.smd_root}，"
             f"prometheus_root={cfg.paths.prometheus_root}）"
         )
     return [load_entity(cfg, name) for name in names]

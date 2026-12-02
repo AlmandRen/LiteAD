@@ -111,7 +111,7 @@ def plot_one(dataset: str):
 
 def main():
     args = sys.argv[1:] or ["all"]
-    datasets = ["smd", "asd", "psm"] if "all" in args else args
+    datasets = ["smd", "asd"] if "all" in args else args
     for d in datasets:
         try:
             plot_one(d)

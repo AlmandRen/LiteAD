@@ -16,18 +16,18 @@
 ├─ litead/                       核心包
 │  ├─ config.py                  配置与派生量
 │  ├─ utils.py                   日志/随机种子/CSV/统计
-│  ├─ data/                      数据读取与预处理（SMD/ASD/PSM/NASA/Prometheus）
+│  ├─ data/                      数据读取与预处理（SMD/Prometheus/合成数据）
 │  ├─ models/                    LSTM-AE、参数量与 MACs、蒸馏探针
 │  ├─ detection/                 多尺度评分、POT/无标签分位阈值
 │  ├─ alerts/                    三级降噪：K-of-L → 同源合并 → 冷却抑制
 │  ├─ eval/                      点级/事件级指标、告警质量、部署开销
 │  ├─ baselines/                 5 个统一口径复现的基线方法
 │  └─ pipeline.py                训练→打分→阈值→降噪→指标 编排
-├─ configs/                      9 个 YAML 配置（base/smd/asd/psm/nasa/ablation/...）
+├─ configs/                      7 个 YAML 配置（base/smd/asd/ablation/...）
 ├─ tools/                        复现脚本：容量扫描、绘图、结果汇总、数据校验
 ├─ tests/                        单元测试（预处理/POT/告警/指标/模型/配置/CLI）
 ├─ results/                      论文表 1–7 对应的结果数据（CSV，见第 4 节映射）
-│  └─ capacity_saturation/       SMD/ASD/PSM 三数据集容量扫描明细与汇总
+│  └─ capacity_saturation/       SMD/ASD 两数据集容量扫描明细与汇总
 └─ figures/                      论文图 1–6，按图号分文件夹，含可编辑源文件（见下）
    ├─ 图1_总体框架/              PDF + PNG（drawio 导出）
    ├─ 图2_蒸馏探针/              PNG（仅导出图）
@@ -71,8 +71,6 @@ python -m pytest tests -q
 |---|---|---|---|
 | **SMD**（Server Machine Dataset） | 主实验、容量扫描、师生对比 | OmniAnomaly 官方仓库 https://github.com/OmniAnomaly/ServerMachineDataset | `data/smd/{train,test,test_label,interpretation_label}/` |
 | **ASD**（Application Server Dataset） | 容量扫描拐点证据 | InterFusion 官方仓库 https://github.com/NetManAIOps/InterFusion | `data/asd_raw/` + `prepare_asd.py` 预处理 |
-| **PSM**（eBay） | 容量扫描边界讨论 | https://github.com/eBay/RANSynCoders/tree/master/data | `data/psm/` + `prepare_psm.py` 预处理 |
-| SMAP / MSL（NASA telemanom） | 附加容量扫描（非主线结论） | https://github.com/khundman/telemanom | `data/nasa/` |
 
 SMD 校验（28 实体、38 维、708,420 点、异常比例 4.16%，应与论文一致）：
 
@@ -80,11 +78,10 @@ SMD 校验（28 实体、38 维、708,420 点、异常比例 4.16%，应与论�
 python tools/validate_smd.py
 ```
 
-ASD/PSM 预处理：
+ASD 预处理：
 
 ```bash
 python tools/prepare_asd.py
-python tools/prepare_psm.py
 ```
 
 如需无数据快速跑通流程，可生成合成数据（仅用于功能验证，**论文中不得当作真实结果**）：
@@ -116,7 +113,7 @@ python run_experiments.py smoke
 | 图 5 | 检测精度与推理开销权衡 | `figures/图5_精度开销权衡/`（PNG/PDF/EMF/OPJU） |
 | 图 6 | 三级告警降噪效果 | `figures/图6_三级告警降噪/`（PNG/PDF/EMF/OPJU） |
 
-三数据集容量扫描的三句话结论与平台跨度汇总见 `results/capacity_saturation/report.md`。
+两数据集容量扫描的三句话结论与平台跨度汇总见 `results/capacity_saturation/report.md`。
 
 ---
 
@@ -142,7 +139,6 @@ python run_experiments.py stage4 --entities machine-1-1,machine-2-1
 ```bash
 python tools/capacity_saturation_scan.py --dataset smd --full   # SMD 28 台 × 3 seed
 python tools/capacity_saturation_scan.py --dataset asd --full   # ASD
-python tools/capacity_saturation_scan.py --dataset psm --full   # PSM
 python tools/capacity_saturation_scan.py --compare              # 三句话结论汇总
 ```
 

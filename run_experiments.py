@@ -92,7 +92,7 @@ def stage_check(cfg: LiteADConfig, logger: Any, args: argparse.Namespace) -> Non
 
     from litead.data import available_entities
 
-    for dataset in ("smd", "nasa", "prometheus", "synthetic"):
+    for dataset in ("smd", "prometheus", "synthetic"):
         cfg.data.dataset = dataset
         try:
             names = available_entities(cfg)

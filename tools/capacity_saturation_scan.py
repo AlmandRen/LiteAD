@@ -1,4 +1,4 @@
-"""容量饱和联合扫描：在 SMD、ASD 与 PSM 上按容量网格评估判别力。"""
+"""容量饱和联合扫描：在 SMD 与 ASD 上按容量网格评估判别力。"""
 from __future__ import annotations
 
 import argparse
@@ -40,12 +40,6 @@ DATASET_SPEC = {
         "seeds": [2024, 2025, 2026],
         "n_features": 38,
         "entities": None,  # None = 配置里的全部 28 台
-    },
-    "psm": {
-        "config": "configs/psm.yaml",
-        "seeds": [2024, 2025, 2026, 2027, 2028],
-        "n_features": 25,  # PSM 实测 25 个指标列（+timestamp）
-        "entities": ["psm"],
     },
     "asd": {
         "config": "configs/asd.yaml",
@@ -291,7 +285,7 @@ def knee_analysis(summary: Sequence[Dict[str, Any]], label: str) -> Dict[str, An
 
     饱和平台的判据：以峰值为中心，向左右各扩展，直到遇到明显低于峰值
     （跌落 > plateau_tol）的点为止；这一段即"平台"。拐点 = 平台的最小参数点。
-    这样既能处理 SMD 那种"一路平坦"（平台=全部点），也能处理 PSM 那种
+    这样既能处理 SMD 那种"一路平坦"（平台=全部点），也能处理 ASD 那种
     "中间单峰、两端回落"（平台=[峰点]，下降段在峰值之后），不会因峰值后
     回落而把平台切空。
     """
@@ -408,23 +402,6 @@ def report(dataset: str, smoke: bool) -> int:
         print(f"{r['hidden']:>6} {r['layers']:>2} {r['params']:>9,} {r['n_seeds']:>5} "
               f"{r['auc_roc_mean']:.4f}±{r['auc_roc_std']:.4f}  "
               f"{r['event_f1_mean']:.4f}±{r['event_f1_std']:.4f}")
-    # 按用户预案：PSM 单机若 5 seed 的 AUC 跨度仍 >0.05，追加到 10 seed。
-    if dataset == "psm":
-        seed_groups: Dict[int, List[float]] = {}
-        for r in detail:
-            seed_groups.setdefault((r["params"], r["seed"]), []).append(r["auc_roc"])
-        by_cfg: Dict[int, List[float]] = {}
-        for (params, seed), vals in seed_groups.items():
-            by_cfg.setdefault(params, []).append(statistics.fmean(vals))
-        ranges = {p: max(v) - min(v) for p, v in by_cfg.items() if len(v) >= 2}
-        if ranges:
-            worst_p = max(ranges, key=lambda p: ranges[p])
-            if ranges[worst_p] > 0.05:
-                print(f"[需追加 seed] PSM 在 {worst_p:,} 参数的 5 seed AUC 跨度="
-                      f"{ranges[worst_p]:.4f} > 0.05，按预案追加 2029—2033。")
-            else:
-                print(f"[seed 稳定性] PSM 最大 5 seed AUC 跨度={max(ranges.values()):.4f} ≤ 0.05。")
-
     ka = knee_analysis(summary, dataset.upper())
     if "knee_params" in ka:
         print(f"\n[{dataset.upper()} 判读] 峰值 {ka['peak_params']:,} 参数 AUC={ka['peak_auc']:.4f}；"
@@ -459,8 +436,7 @@ def read_summary(dataset: str) -> List[Dict[str, Any]]:
 def compare() -> int:
     smd = knee_analysis(read_summary("smd"), "SMD")
     asd = knee_analysis(read_summary("asd"), "ASD")
-    psm = knee_analysis(read_summary("psm"), "PSM")
-    for name, k in (("SMD", smd), ("ASD", asd), ("PSM", psm)):
+    for name, k in (("SMD", smd), ("ASD", asd)):
         if "knee_params" not in k:
             print(f"[错误] {name} 配置不足，无法比较。")
             return 2
@@ -473,23 +449,22 @@ def compare() -> int:
 
     s1 = (f"（1）曲线形态：SMD {shape_text(smd)}；ASD 从最小配置 "
           f"(AUC {asd['lower_auc']:.4f}) 上升到峰值 {asd['peak_params']:,} 参数 "
-          f"(AUC {asd['peak_auc']:.4f}) 后进入平台；PSM {shape_text(psm)}。"
-          "三个数据集共同表明：继续增大教师容量不再带来判别力提升。")
-    s2 = (f"（2）平台段 AUC 跨度：SMD {smd['plateau_span']:.4f}、ASD {asd['plateau_span']:.4f}、"
-          f"PSM {psm['plateau_span']:.4f}。SMD 28 台全量下跨度仅 0.0034，"
+          f"(AUC {asd['peak_auc']:.4f}) 后进入平台。"
+          "两个数据集共同表明：继续增大教师容量不再带来判别力提升。")
+    s2 = (f"（2）平台段 AUC 跨度：SMD {smd['plateau_span']:.4f}、ASD {asd['plateau_span']:.4f}。"
+          "SMD 28 台全量下跨度仅 0.0034，"
           "与原文 8 台 0.0031 一致，证实饱和不是子集偶然现象。")
     s3 = (f"（3）进入平台的参数量级不同：SMD 最小已测点 248 参数即饱和，"
-          f"ASD 拐点约 {asd['knee_params']:,} 参数、峰值 {asd['peak_params']:,} 参数，"
-          f"PSM 拐点约 {psm['knee_params']:,} 参数；"
-          "三者输入维度不同（38/19/25）不可直接等同，但都在千级以内进入平台，"
+          f"ASD 拐点约 {asd['knee_params']:,} 参数、峰值 {asd['peak_params']:,} 参数；"
+          "两者输入维度不同（38/19）不可直接等同，但都在千级以内进入平台，"
           "说明轻量容量已足够支撑判别力。")
 
     text = "\n".join([
         "# 容量饱和跨数据集复核：三句话结论", "",
         s1, "", s2, "", s3, "",
         "## 汇总数据", "",
-        "详见 `results_sat_{smd,asd,psm}/deliverables/*_summary.csv`，",
-        "以及 `figures/capacity_saturation_{smd,asd,psm}.png/pdf`（300 dpi）。",
+        "详见 `results_sat_{smd,asd}/deliverables/*_summary.csv`，",
+        "以及 `figures/capacity_saturation_{smd,asd}.png/pdf`（300 dpi）。",
     ])
     out_dir = CODE_ROOT / "results_sat_compare"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -501,8 +476,8 @@ def compare() -> int:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="容量饱和联合扫描（SMD/ASD/PSM）")
-    ap.add_argument("--dataset", choices=["smd", "asd", "psm"])
+    ap = argparse.ArgumentParser(description="容量饱和联合扫描（SMD/ASD）")
+    ap.add_argument("--dataset", choices=["smd", "asd"])
     mode = ap.add_mutually_exclusive_group(required=False)
     mode.add_argument("--smoke", action="store_true")
     mode.add_argument("--full", action="store_true")
@@ -526,7 +501,7 @@ def main() -> int:
     if args.compare:
         return compare()
     if not args.dataset:
-        ap.error("请指定 --dataset smd|asd|psm，或使用 --compare")
+        ap.error("请指定 --dataset smd|asd，或使用 --compare")
     configs = parse_configs(args.configs)
     seeds = [int(x) for x in args.seeds.split(",")] if args.seeds else list(DATASET_SPEC[args.dataset]["seeds"])
     if args.report:
