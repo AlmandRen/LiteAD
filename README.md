@@ -69,8 +69,8 @@ python -m pytest tests -q
 
 | 数据集 | 用途 | 获取来源 | 放置路径 |
 |---|---|---|---|
-| **SMD**（Server Machine Dataset） | 主实验、容量扫描、师生对比 | OmniAnomaly 官方仓库 https://github.com/OmniAnomaly/ServerMachineDataset | `data/smd/{train,test,test_label,interpretation_label}/` |
-| **ASD**（Application Server Dataset） | 容量扫描拐点证据 | InterFusion 官方仓库 https://github.com/NetManAIOps/InterFusion | `data/asd_raw/` + `prepare_asd.py` 预处理 |
+| **SMD**（Server Machine Dataset） | 主实验、容量扫描、师生对比 | OmniAnomaly 官方仓库（数据集位于仓库内 `ServerMachineDataset/` 目录）https://github.com/NetManAIOps/OmniAnomaly/tree/master/ServerMachineDataset （国内镜像 https://gitcode.com/gh_mirrors/om/OmniAnomaly ） | `data/smd/{train,test,test_label,interpretation_label}/` |
+| **ASD**（Application Server Dataset） | 容量扫描拐点证据 | InterFusion 官方仓库（数据位于 `data/processed/`）https://github.com/zhhlee/InterFusion/tree/main/data | `data/asd_raw/` + `prepare_asd.py` 预处理 |
 
 SMD 校验（28 实体、38 维、708,420 点、异常比例 4.16%，应与论文一致）：
 
